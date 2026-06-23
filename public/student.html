@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AttendSecure Student</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="dashboard-shell">
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h1>AttendSecure</h1>
+        <p>Track attendance, review subject progress, scan QR sessions, and manage your profile.</p>
+      </div>
+      <nav class="topnav sidebar-nav" aria-label="Student dashboard navigation">
+        <a data-dashboard-target="summary">Dashboard</a>
+        <a data-dashboard-target="analytics">Analytics</a>
+        <a data-dashboard-target="history">History</a>
+        <a data-dashboard-target="profile">Profile</a>
+      </nav>
+      <button class="sidebar-logout" onclick="logout()">Logout</button>
+    </aside>
+    <main class="main">
+      <div class="topbar">
+        <div><h2>Attendance Overview</h2><p class="muted">Welcome Student</p></div>
+        <div class="topbar-actions">
+          <div class="topbar-meta" data-live-date></div>
+          <div class="user-chip" id="userBadge"></div>
+          <button class="secondary" onclick="loadStudent(true)">Refresh</button>
+          <a class="button secondary" href="/scan.html">Scan QR</a>
+        </div>
+      </div>
+      <div id="alert" class="alert hidden"></div>
+      <section class="grid" id="summary" data-dashboard-section>
+        <div class="metric span-3"><span>Total Classes</span><strong id="totalSessions">0</strong></div>
+        <div class="metric span-3"><span>Present</span><strong id="presentSessions">0</strong></div>
+        <div class="metric span-3"><span>Absent</span><strong id="absentSessions">0</strong></div>
+        <div class="metric span-3"><span>Overall</span><strong id="overallPercentage">0%</strong></div>
+        <div class="panel span-12">
+          <h3>Subject-Wise Attendance</h3>
+          <table>
+            <thead><tr><th>Subject</th><th>Attended</th><th>Total</th><th>Percentage</th><th>Alert</th></tr></thead>
+            <tbody id="percentageRows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="grid" id="analytics" data-dashboard-section style="margin-top:18px">
+        <div class="panel span-7">
+          <h3>Past Day Present/Absent Status</h3>
+          <table>
+            <thead><tr><th>Date</th><th>Present</th><th>Absent</th><th>Day Status</th></tr></thead>
+            <tbody id="dailyRows"></tbody>
+          </table>
+        </div>
+        <div class="panel span-5">
+          <h3>Attendance Insights</h3>
+          <div class="mini-chart-card">
+            <div id="studentDonut" class="mini-donut"></div>
+            <div class="mini-bars" id="studentBars"></div>
+          </div>
+          <div class="insight-list" id="studentInsights"></div>
+        </div>
+      </section>
+      <section class="panel" id="history" data-dashboard-section style="margin-top:18px">
+        <h3>Recent Attendance History</h3>
+        <table>
+          <thead><tr><th>Date</th><th>Subject</th><th>Status</th><th>Marked At</th></tr></thead>
+          <tbody id="historyRows"></tbody>
+        </table>
+      </section>
+      <section class="grid" id="profile" data-dashboard-section style="margin-top:18px">
+        <div class="panel span-12">
+          <div class="section-head">
+            <h3>Student Profile</h3>
+            <div class="button-row">
+              <button class="secondary" type="button" id="studentShowProfile">Display Data</button>
+              <button class="secondary" type="button" id="studentEditProfile">Edit Profile</button>
+              <button class="secondary" type="button" id="studentExportProfile">Export CSV</button>
+            </div>
+          </div>
+          <div id="studentProfileView" class="profile-grid hidden">
+            <div class="profile-list" id="studentProfile"></div>
+            <div class="profile-list" id="geoProfile"></div>
+          </div>
+          <div id="studentProfileEdit" class="hidden" style="margin-top:14px">
+            <form id="studentProfileForm" class="profile-form">
+              <label>Name<input name="full_name" required></label>
+              <label>Email<input name="email" type="email" required></label>
+              <label>Phone Number<input name="phone"></label>
+              <label>Guardian Phone<input name="guardian_phone"></label>
+              <label>New Password<input name="password" type="password" placeholder="Leave blank to keep current password"></label>
+              <button type="submit">Save Profile</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/student.js"></script>
+  <script>setupDashboardNav();</script>
+</body>
+</html>

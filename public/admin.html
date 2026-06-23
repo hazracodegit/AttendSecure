@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AttendSecure Admin</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="dashboard-shell">
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h1>AttendSecure</h1>
+        <p>Manage attendance, departments, users, sessions, and verification from one workspace.</p>
+      </div>
+      <nav class="topnav sidebar-nav" aria-label="Admin dashboard navigation">
+        <a data-dashboard-target="analytics">Overview</a>
+        <a data-dashboard-target="master">Master Data</a>
+        <a data-dashboard-target="users">Users</a>
+        <a data-dashboard-target="management">Management</a>
+        <a data-dashboard-target="reports">Reports</a>
+        <a data-dashboard-target="logs">Logs</a>
+        <a data-dashboard-target="profile">Profile</a>
+      </nav>
+      <button class="sidebar-logout" onclick="logout()">Logout</button>
+    </aside>
+    <main class="main">
+      <div class="topbar">
+        <div><h2>Institution Dashboard</h2><p class="muted">Welcome Admin</p></div>
+        <div class="topbar-actions">
+          <div class="topbar-meta" data-live-date></div>
+          <div class="user-chip" id="userBadge"></div>
+          <button class="secondary" onclick="loadAdmin(true)">Refresh</button>
+        </div>
+      </div>
+      <div id="alert" class="alert hidden"></div>
+      <section class="grid" id="analytics" data-dashboard-section>
+        <div class="metric span-3"><span>Students</span><strong id="mStudents">0</strong></div>
+        <div class="metric span-3"><span>Faculty</span><strong id="mFaculty">0</strong></div>
+        <div class="metric span-3"><span>Departments</span><strong id="mDepartments">0</strong></div>
+        <div class="metric span-3"><span>Subjects</span><strong id="mSubjects">0</strong></div>
+        <div class="metric span-4"><span>Sessions Today</span><strong id="mSessions">0</strong></div>
+        <div class="metric span-4"><span>Today's Attendance</span><strong id="mTodayAttendance">0</strong></div>
+        <div class="metric span-4"><span>Monthly Attendance</span><strong id="mMonthlyAttendance">0%</strong></div>
+        <div class="panel span-7">
+          <h3>Department Attendance</h3>
+          <table>
+            <thead><tr><th>Branch</th><th>Registered</th><th>Present Today</th><th>Absent Today</th></tr></thead>
+            <tbody id="departmentRows"></tbody>
+          </table>
+        </div>
+        <div class="panel span-5"><h3>Notification Logs</h3><table><tbody id="notificationRows"></tbody></table></div>
+        <div class="panel span-12">
+          <div class="section-head">
+            <h3>System Settings</h3>
+            <div class="button-row">
+              <button class="secondary" type="button" id="adminSettingsRefresh">Refresh</button>
+            </div>
+          </div>
+          <form id="adminSettingsForm" class="filter-form">
+            <label>Default QR Validity (seconds)
+              <input name="default_qr_validity_seconds" type="number" min="30" max="60" value="45" required>
+            </label>
+            <label>Low Attendance Threshold (%)
+              <input name="low_attendance_threshold" type="number" min="1" max="100" value="75" required>
+            </label>
+            <label>Auto Notification Delay (minutes)
+              <input name="notification_delay_minutes" type="number" min="0" max="60" value="0" required>
+            </label>
+            <button type="submit">Save Settings</button>
+          </form>
+        </div>
+      </section>
+      <section class="grid" id="master" data-dashboard-section style="margin-top:18px">
+        <div class="panel span-12">
+          <h3>Create Department and Section</h3>
+          <form id="departmentForm">
+            <label>Code<input name="code" required></label>
+            <label>Name<input name="name" required></label>
+            <label>Section<input name="section_name" required placeholder="A"></label>
+            <label>Year<input name="year" type="number" min="1" max="5" required></label>
+            <label>Classroom<input name="classroom_name" required placeholder="Room 301"></label>
+            <label>Radius meters<input name="geo_radius_meters" type="number" value="75" min="10" required></label>
+            <button type="submit">Add Department</button>
+          </form>
+          <details class="help-details" style="margin-top:12px">
+            <summary>Department naming rules</summary>
+            <div class="help-copy">
+              <p>Use a short uppercase code like <strong>CSE</strong>, <strong>ECE</strong>, or <strong>IT</strong>.</p>
+              <p>Use the full department name, such as <strong>Computer Science and Engineering</strong>.</p>
+            </div>
+          </details>
+        </div>
+        <div class="panel span-12">
+          <div class="section-head">
+            <h3>Department / Section Student Export</h3>
+            <div class="button-row">
+              <button class="secondary" type="button" id="adminStudentCsv">Export CSV</button>
+              <button class="secondary" type="button" id="adminStudentExcel">Export Excel</button>
+              <button class="secondary" type="button" id="adminStudentPdf">Export PDF</button>
+            </div>
+          </div>
+          <form id="adminStudentExportForm" class="filter-form">
+            <label>Department<select name="departmentId" id="adminExportDepartment"><option value="">All departments</option></select></label>
+            <label>Section<select name="sectionId" id="adminExportSection"><option value="">All sections</option></select></label>
+            <label>Year<select name="year" id="adminExportYear"><option value="">All years</option></select></label>
+            <button type="submit">Preview Selection</button>
+          </form>
+          <div class="insight-list compact" id="adminExportSummary"></div>
+        </div>
+        <div class="panel span-6">
+          <h3>Subject Management</h3>
+          <form id="adminSubjectForm">
+            <label>Department<select name="department_id" id="adminSubjectDepartment" required></select></label>
+            <label>Code<input name="code" required placeholder="DBMS"></label>
+            <label>Name<input name="name" required placeholder="Database Management Systems"></label>
+            <label>Semester<input name="semester" type="number" min="1" max="10" required></label>
+            <button type="submit">Add Subject</button>
+          </form>
+          <table style="margin-top:12px">
+            <thead><tr><th>Subject</th><th>Department</th><th>Semester</th><th>Actions</th></tr></thead>
+            <tbody id="adminSubjectRows"></tbody>
+          </table>
+        </div>
+        <div class="panel span-6">
+          <h3>Faculty Subject Assignment</h3>
+          <form id="adminAssignmentForm">
+            <label>Faculty<select name="faculty_id" id="adminAssignmentFaculty" required></select></label>
+            <label>Subject<select name="subject_id" id="adminAssignmentSubject" required></select></label>
+            <label>Section<select name="section_id" id="adminAssignmentSection" required></select></label>
+            <button type="submit">Assign Subject</button>
+          </form>
+          <table style="margin-top:12px">
+            <thead><tr><th>Faculty</th><th>Subject</th><th>Section</th><th>Action</th></tr></thead>
+            <tbody id="adminAssignmentRows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="grid" id="users" data-dashboard-section style="margin-top:18px">
+        <div class="panel span-6">
+          <h3>Add Student</h3>
+          <form id="studentForm">
+            <label>Name<input name="name" required></label>
+            <label>Email<input name="email" type="email" required></label>
+            <label>Roll No<input name="roll_no" required></label>
+            <label>Department<select name="department_id" class="departmentClone" required></select></label>
+            <label>Section<select name="section_id" id="sectionSelect" required></select></label>
+            <label>Phone<input name="phone"></label>
+            <button type="submit">Add Student</button>
+          </form>
+          <details class="help-details" style="margin-top:12px">
+            <summary>Student rules</summary>
+            <div class="help-copy">
+              <p>Use the official student email and a unique roll number like <strong>CSE3A001</strong>.</p>
+              <p>Pick the correct department and section for attendance filtering.</p>
+            </div>
+          </details>
+        </div>
+        <div class="panel span-6">
+          <h3>Add Faculty</h3>
+          <form id="facultyForm">
+            <label>Name<input name="name" required></label>
+            <label>Email<input name="email" type="email" required></label>
+            <label>Employee Code<input name="employee_code" required></label>
+            <label>Department<select name="department_id" class="departmentClone" required></select></label>
+            <label>Phone<input name="phone"></label>
+            <button type="submit">Add Faculty</button>
+          </form>
+          <details class="help-details" style="margin-top:12px">
+            <summary>Faculty rules</summary>
+            <div class="help-copy">
+              <p>Use a valid faculty email and a unique employee code like <strong>FAC001</strong>.</p>
+              <p>Assign the correct department so the user appears in session creation and filters.</p>
+            </div>
+          </details>
+        </div>
+        <div class="panel span-12">
+          <h3>Manage Users at a Glance</h3>
+          <div class="insight-list" id="adminUserStats">
+            <div class="insight-item"><span>Manage Students</span><strong>Add, edit, delete, and reset access.</strong></div>
+            <div class="insight-item"><span>Manage Faculty</span><strong>Assign departments and update records.</strong></div>
+            <div class="insight-item"><span>Department Setup</span><strong>Create sections, classrooms, and geo-fences.</strong></div>
+          </div>
+        </div>
+      </section>
+      <section class="grid" id="management" data-dashboard-section style="margin-top:18px">
+        <div class="panel span-12">
+          <h3>Manage Departments</h3>
+          <form id="manageDepartmentsFilter" class="filter-form">
+            <label>Search<input id="manageDepartmentSearch" placeholder="Code or department name"></label>
+            <label>Status<select id="manageDepartmentStatus"><option value="">All</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+            <button type="submit">Load Departments</button>
+          </form>
+          <table><thead><tr><th>Code</th><th>Name</th><th>Status</th><th>Actions</th></tr></thead><tbody id="manageDepartmentRows"></tbody></table>
+          <div class="button-row compact-pagination">
+            <button class="secondary" type="button" id="manageDepartmentPrev">Previous</button>
+            <span id="manageDepartmentPage">Page 1</span>
+            <button class="secondary" type="button" id="manageDepartmentNext">Next</button>
+          </div>
+        </div>
+        <div class="panel span-12">
+          <h3>Manage Students</h3>
+          <form id="manageStudentsFilter" class="filter-form">
+            <label>Search<input id="manageStudentSearch" placeholder="Name, roll no, email"></label>
+            <label>Status<select id="manageStudentStatus"><option value="">All</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+            <label>Department<select id="manageStudentDepartment"><option value="">All departments</option></select></label>
+            <label>Section<select id="manageStudentSection"><option value="">All sections</option></select></label>
+            <label>Year<select id="manageStudentYear"><option value="">All years</option></select></label>
+            <label>Semester<select id="manageStudentSemester"><option value="">All semesters</option></select></label>
+            <button type="submit">Load Students</button>
+          </form>
+          <table><thead><tr><th>Roll No</th><th>Name</th><th>Department</th><th>Section</th><th>Status</th><th>Actions</th></tr></thead><tbody id="manageStudentRows"></tbody></table>
+          <div class="button-row compact-pagination">
+            <button class="secondary" type="button" id="manageStudentPrev">Previous</button>
+            <span id="manageStudentPage">Page 1</span>
+            <button class="secondary" type="button" id="manageStudentNext">Next</button>
+          </div>
+        </div>
+        <div class="panel span-12">
+          <h3>Manage Faculty</h3>
+          <form id="manageFacultyFilter" class="filter-form">
+            <label>Search<input id="manageFacultySearch" placeholder="Name, employee code, email"></label>
+            <label>Status<select id="manageFacultyStatus"><option value="">All</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+            <label>Department<select id="manageFacultyDepartment"><option value="">All departments</option></select></label>
+            <button type="submit">Load Faculty</button>
+          </form>
+          <table><thead><tr><th>Employee Code</th><th>Name</th><th>Department</th><th>Status</th><th>Actions</th></tr></thead><tbody id="manageFacultyRows"></tbody></table>
+          <div class="button-row compact-pagination">
+            <button class="secondary" type="button" id="manageFacultyPrev">Previous</button>
+            <span id="manageFacultyPage">Page 1</span>
+            <button class="secondary" type="button" id="manageFacultyNext">Next</button>
+          </div>
+        </div>
+      </section>
+      <section class="grid" id="reports" data-dashboard-section style="margin-top:18px">
+        <div class="panel span-12">
+          <div class="section-head">
+            <h3>Attendance Reports</h3>
+            <div class="button-row">
+              <button class="secondary" type="button" id="adminReportCsv">Export CSV</button>
+            </div>
+          </div>
+          <form id="adminReportForm" class="filter-form">
+            <label>Report Type
+              <select name="type" id="adminReportType">
+                <option value="daily">Daily</option>
+                <option value="monthly">Monthly</option>
+                <option value="department">Department-wise</option>
+                <option value="subject">Subject-wise</option>
+                <option value="faculty">Faculty-wise</option>
+                <option value="student">Student-wise</option>
+              </select>
+            </label>
+            <label>Date<input name="date" type="date"></label>
+            <label>Month<input name="month" type="month"></label>
+            <label>Department<select name="departmentId" id="adminReportDepartment"><option value="">All departments</option></select></label>
+            <label>Subject<select name="subjectId" id="adminReportSubject"><option value="">All subjects</option></select></label>
+            <label>Faculty<select name="facultyId" id="adminReportFaculty"><option value="">All faculty</option></select></label>
+            <label>Student<select name="studentId" id="adminReportStudent"><option value="">All students</option></select></label>
+            <button type="submit">Load Report</button>
+          </form>
+          <table>
+            <thead><tr><th>Label</th><th>Sessions</th><th>Present</th><th>Absent</th><th>Attendance %</th></tr></thead>
+            <tbody id="adminReportRows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="grid" id="logs" data-dashboard-section style="margin-top:18px">
+        <div class="panel span-12">
+          <div class="section-head">
+            <h3>QR Attendance Logs</h3>
+            <div class="button-row">
+              <button class="secondary" type="button" id="adminLogsRefresh">Refresh Logs</button>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>Student</th><th>Subject</th><th>Result</th><th>Distance</th><th>Message</th><th>Time</th></tr></thead>
+            <tbody id="adminAttendanceLogRows"></tbody>
+          </table>
+        </div>
+        <div class="panel span-12">
+          <h3>QR Token Audit</h3>
+          <table>
+            <thead><tr><th>Session</th><th>Subject</th><th>Faculty</th><th>Expires</th><th>Status</th></tr></thead>
+            <tbody id="adminQrLogRows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="grid" id="profile" data-dashboard-section style="margin-top:18px">
+        <div class="panel span-12">
+          <div class="section-head">
+            <h3>Admin Profile</h3>
+            <div class="button-row">
+              <button class="secondary" type="button" id="adminShowProfile">Display Data</button>
+              <button class="secondary" type="button" id="adminEditProfile">Edit Profile</button>
+              <button class="secondary" type="button" id="adminExportProfile">Export CSV</button>
+            </div>
+          </div>
+          <div id="adminProfileView" class="profile-grid hidden">
+            <div class="profile-list" id="adminProfile"></div>
+          </div>
+          <div id="adminProfileEdit" class="hidden" style="margin-top:14px">
+            <form id="adminProfileForm" class="profile-form">
+              <label>Name<input name="name" required></label>
+              <label>Email<input name="email" type="email" required></label>
+              <label>Employee Code<input name="employee_code"></label>
+              <label>New Password<input name="password" type="password" placeholder="Leave blank to keep current password"></label>
+              <button type="submit">Save Profile</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/admin.js"></script>
+  <script>setupDashboardNav();</script>
+</body>
+</html>

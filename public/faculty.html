@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AttendSecure Faculty</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="dashboard-shell">
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h1>AttendSecure</h1>
+        <p>Manage class sessions, QR generation, attendance tracking, and reports from one workspace.</p>
+      </div>
+      <nav class="topnav sidebar-nav" aria-label="Faculty dashboard navigation">
+        <a data-dashboard-target="session">Dashboard</a>
+        <a data-dashboard-target="classes">Departments</a>
+        <a data-dashboard-target="students">Students</a>
+        <a data-dashboard-target="live">Attendance</a>
+        <a data-dashboard-target="reports">Reports</a>
+        <a data-dashboard-target="profile">Profile</a>
+      </nav>
+      <button class="sidebar-logout" onclick="logout()">Logout</button>
+    </aside>
+    <main class="main">
+      <div class="topbar">
+        <div><h2>Attendance Session</h2><p class="muted">Welcome Faculty</p></div>
+        <div class="topbar-actions">
+          <div class="topbar-meta" data-live-date></div>
+          <div class="user-chip" id="userBadge"></div>
+          <button class="secondary" onclick="refreshStatus(true)">Refresh</button>
+          <button class="secondary" type="button" id="openSessionPlan">Create Session</button>
+          <button class="danger" type="button" id="openEndSession">End Session</button>
+        </div>
+      </div>
+      <div id="alert" class="alert hidden"></div>
+      <section class="grid" id="session" data-dashboard-section>
+        <div class="panel span-5">
+          <h3>Session Workbench</h3>
+          <div class="insight-list compact" id="sessionPlanSummary">
+            <div class="insight-item"><span>Active Session</span><strong id="activeSessionLabel">No active session selected</strong></div>
+            <div class="insight-item"><span>QR Validity</span><strong id="currentValidityLabel">10 minutes</strong></div>
+            <div class="insight-item"><span>Geo Radius</span><strong id="currentRadiusLabel">75 meters</strong></div>
+            <div class="insight-item"><span>Room Latitude</span><strong id="currentRoomLatitude">Not captured</strong></div>
+            <div class="insight-item"><span>Room Longitude</span><strong id="currentRoomLongitude">Not captured</strong></div>
+          </div>
+          <div class="button-row" style="margin-top:12px">
+            <button class="secondary" type="button" id="openSessionPlanSmall">Create Session</button>
+            <button class="secondary hidden session-action" type="button" onclick="refreshQr()">Generate QR</button>
+            <button class="secondary hidden session-action" type="button" onclick="showCurrentQr()">View QR</button>
+            <button class="secondary hidden session-action" onclick="exportCurrentCsv()">Export CSV</button>
+          </div>
+        </div>
+        <div class="panel span-7">
+          <h3>QR Code</h3>
+          <div class="qr-box" id="qrBox">Start a session to display the secure QR code.</div>
+          <p class="muted" id="scanUrl"></p>
+        </div>
+        <div class="panel span-12">
+          <div class="section-head">
+            <h3>Saved Session Plans</h3>
+            <div class="button-row">
+              <button class="secondary" type="button" onclick="reloadSessionPlans()">Refresh Plans</button>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>Session</th><th>Department / Section</th><th>Faculty Names</th><th>QR Limit</th><th>Radius</th><th>Room Location</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="sessionPlanRows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="grid" id="classes" data-dashboard-section style="margin-top:18px">
+        <div class="panel span-12">
+          <div class="section-head">
+          <h3>Branch Analytics</h3>
+          </div>
+          <div class="insight-list compact" id="branchAnalyticsSummary">
+            <div class="insight-item"><span>Branch</span><strong id="branchName">Loading...</strong></div>
+            <div class="insight-item"><span>Registered Students</span><strong id="branchRegisteredStudents">0</strong></div>
+            <div class="insight-item"><span>Present Today</span><strong id="branchPresentStudents">0</strong></div>
+            <div class="insight-item"><span>Absent Today</span><strong id="branchAbsentStudents">0</strong></div>
+          </div>
+          <div id="branchAnalyticsChart" class="mini-bars" style="margin-top:12px"></div>
+          <table style="margin-top:12px">
+            <thead><tr><th>Branch</th><th>Registered</th><th>Present Today</th><th>Absent Today</th><th>Attendance</th></tr></thead>
+            <tbody id="branchAnalyticsRows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="grid" id="live" data-dashboard-section style="margin-top:18px">
+        <div class="metric span-4"><span>Total Students</span><strong id="totalStudents">0</strong></div>
+        <div class="metric span-4"><span>Present</span><strong id="presentStudents">0</strong></div>
+        <div class="metric span-4"><span>Attendance</span><strong id="attendancePercent">0%</strong></div>
+        
+
+
+
+
+
+
+
+
+
+        
+      </section>
+      <section class="panel" id="reports" data-dashboard-section style="margin-top:18px">
+        <h3>Recent Session Reports</h3>
+        <div class="button-row" style="margin-top:10px">
+          <button class="secondary" onclick="exportReportsCsv()">Export CSV</button>
+          <button class="secondary" onclick="exportReportsExcel()">Export Excel</button>
+          <button class="secondary" onclick="exportReportsPdf()">Export PDF</button>
+        </div>
+        <form id="reportFilterForm" class="filter-form">
+          <label>Date<input name="date" type="date"></label>
+          <label>Year<select name="year" id="reportYear"><option value="">All years</option></select></label>
+          <label>Semester<select name="semester" id="reportSemester"><option value="">All semesters</option></select></label>
+          <label>Department / Section<select name="sectionId" id="reportSection"><option value="">All department sections</option></select></label>
+          <label>Subject<select name="subjectId" id="reportSubject"><option value="">All subjects</option></select></label>
+          <label>Student<select name="studentId" id="reportStudent"><option value="">All students</option></select></label>
+          <button type="submit">Apply Filters</button>
+          <button class="secondary" type="button" onclick="clearReportFilters()">Clear</button>
+        </form>
+        <table>
+          <thead><tr><th>Date</th><th>Subject</th><th>Semester</th><th>Section</th><th>Present</th><th>Percent</th></tr></thead>
+          <tbody id="reportRows"></tbody>
+        </table>
+      </section>
+      <section class="grid" id="students" data-dashboard-section style="margin-top:18px">
+        <div class="panel span-12">
+          <div class="section-head">
+            <h3>Assigned Student Export</h3>
+            <div class="button-row">
+              <button class="secondary" type="button" id="facultyStudentCsv">Export CSV</button>
+              <button class="secondary" type="button" id="facultyStudentExcel">Export Excel</button>
+              <button class="secondary" type="button" id="facultyStudentPdf">Export PDF</button>
+            </div>
+          </div>
+          <form id="facultyStudentExportForm" class="filter-form">
+            <label>Department / Section<select name="sectionId" id="facultyStudentSection"><option value="">All department sections</option></select></label>
+            <label>Year<select name="year" id="facultyStudentYear"><option value="">All years</option></select></label>
+            <label>Semester<select name="semester" id="facultyStudentSemester"><option value="">All semesters</option></select></label>
+            <button type="submit">Preview Students</button>
+          </form>
+          <div class="insight-list compact" id="facultyStudentSummary"></div>
+        </div>
+      </section>
+      <section class="grid" id="profile" data-dashboard-section style="margin-top:18px">
+        <div class="panel span-12">
+          <div class="section-head">
+            <h3>Faculty Profile</h3>
+            <div class="button-row">
+              <button class="secondary" type="button" id="facultyShowProfile">Display Data</button>
+              <button class="secondary" type="button" id="facultyEditProfile">Edit Profile</button>
+              <button class="secondary" type="button" id="facultyExportProfile">Export CSV</button>
+            </div>
+          </div>
+          <div id="facultyProfileView" class="profile-grid hidden">
+            <div class="profile-list" id="facultyProfile"></div>
+            <div class="insight-list compact">
+              <div class="insight-item"><span>Assigned Department Sections</span><strong id="assignedClasses">0</strong></div>
+              <div class="insight-item"><span>Active Session</span><strong id="facultyProfileActiveSessionLabel">No active session selected</strong></div>
+            </div>
+          </div>
+          <div id="facultyProfileEdit" class="hidden" style="margin-top:14px">
+            <form id="facultyProfileForm" class="profile-form">
+              <label>Name<input name="name" required></label>
+              <label>Email<input name="email" type="email" required></label>
+              <label>Employee Code<input name="employee_code" required></label>
+              <label>Phone Number<input name="phone"></label>
+              <label>New Password<input name="password" type="password" placeholder="Leave blank to keep current password"></label>
+              <button type="submit">Save Profile</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="sessionPlanModal" class="modal hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-head">
+          <strong>Create Session Plan</strong>
+          <button type="button" class="secondary" id="closeSessionPlan">Close</button>
+        </div>
+      <p class="muted">Save a session template first, then start it from the saved sessions list. QR stays hidden until room coordinates are captured.</p>
+      <form id="sessionPlanForm" class="filter-form">
+        <label>Session Name<input name="session_name" required placeholder="DBMS Unit Test"></label>
+        <label>Session ID<input name="session_code" required placeholder="DBMS-UT-01"></label>
+        <label>Department<select id="sessionDepartment" name="department_id" required></select></label>
+        <label>Department / Section<select id="sessionSection" name="section_id" required></select></label>
+        <label>Subject<input id="sessionSubject" name="subject_name" type="text" required placeholder="Enter subject name"></label>
+        <label>Assigned Faculty Names<select id="assignedFacultySelect" name="assigned_faculty_names" multiple size="4"></select></label>
+        <label>QR Validity
+          <select name="validitySeconds" id="qrValidityPreset">
+            <option value="600" selected>10 minutes</option>
+            <option value="custom">Custom</option>
+          </select>
+        </label>
+        <label id="customValidityWrap" class="hidden">Custom QR Seconds<input name="customValiditySeconds" id="customValiditySeconds" type="number" min="60" max="600" value="600"></label>
+        <label>Room Latitude<input name="room_latitude" id="sessionRoomLatitude" readonly placeholder="Fetch room location first"></label>
+        <label>Room Longitude<input name="room_longitude" id="sessionRoomLongitude" readonly placeholder="Fetch room location first"></label>
+        <label>Location Accuracy (m)<input name="room_accuracy_meters" id="sessionRoomAccuracy" readonly placeholder="Auto captured"></label>
+        <div class="button-row">
+          <button type="button" class="secondary" id="captureRoomLocation">Use Current Location</button>
+          <button type="button" class="secondary" id="useSectionLocation">Use Section Coordinates</button>
+        </div>
+        <label>Geo Radius (meters)<input name="geo_radius_meters" type="number" min="10" value="75" required></label>
+        <button type="submit">Save Session</button>
+      </form>
+    </div>
+  </div>
+  <div id="endSessionModal" class="modal hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <strong>End Session</strong>
+        <button type="button" class="secondary" id="closeEndSession">Close</button>
+      </div>
+      <p class="muted">Choose an active session to end. Attendance and notifications will save automatically.</p>
+      <div class="button-row" style="margin: 8px 0 12px;">
+        <button class="secondary" type="button" onclick="reloadActiveSessions()">Refresh List</button>
+      </div>
+      <div id="activeSessionList" class="insight-list"></div>
+    </div>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/faculty.js"></script>
+  <script>setupDashboardNav();</script>
+</body>
+</html>

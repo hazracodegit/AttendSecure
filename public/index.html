@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AttendSecure Login</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <section class="login-intro">
+      <div class="brand">
+        <div class="brand-mark">AS</div>
+        <div>
+          <h1>AttendSecure</h1>
+          <small>Smart dashboard platform</small>
+        </div>
+      </div>
+      <div class="welcome-copy">
+        <h2>Welcome Back!</h2>
+        <p>Sign in to continue to your attendance dashboard and manage your daily work in one place.</p>
+      </div>
+      <div class="feature-stack">
+        <div class="feature-card">
+          <span>AS</span>
+          <div><strong>Attendance Overview</strong><small>Track present, absent, and shortage metrics.</small></div>
+        </div>
+        <div class="feature-card">
+          <span>QR</span>
+          <div><strong>Secure & Reliable</strong><small>Dynamic tokens and geo-fence verification.</small></div>
+        </div>
+        <div class="feature-card">
+          <span>SD</span>
+          <div><strong>Separate Dashboards</strong><small>Quick access for admin, faculty, and students.</small></div>
+        </div>
+      </div>
+      <div class="login-wave"></div>
+      <p class="muted">Demo password: <strong>AttendSecure@123</strong></p>
+    </section>
+    <section class="login-preview" aria-hidden="true">
+      <div class="preview-window">
+        <div class="preview-side">
+          <span></span><span class="active"></span><span></span><span></span><span></span>
+        </div>
+        <div class="preview-main">
+          <div class="preview-search"></div>
+          <h3>Dashboard</h3>
+          <div class="preview-metrics">
+            <div><small>Total Attendance</small><strong>92.4%</strong></div>
+            <div><small>Present Today</small><strong>1,248</strong></div>
+          </div>
+          <div class="preview-chart">
+            <span style="height:42%"></span><span style="height:58%"></span><span style="height:46%"></span><span style="height:74%"></span><span style="height:62%"></span><span style="height:82%"></span>
+          </div>
+          <div class="preview-activity">
+            <p><b></b> QR session generated</p>
+            <p><b></b> Student marked present</p>
+            <p><b></b> Absence alert queued</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="login-form">
+      <div class="login-lock">SD</div>
+      <div class="form-heading-box">
+        <span>Secure Access</span>
+        <h2>Sign in to your account</h2>
+        <p>Welcome back. Please enter your credentials to continue.</p>
+      </div>
+      <div id="alert" class="alert hidden"></div>
+      <form id="loginForm">
+        <label>Role
+          <select name="role" required>
+            <option value="admin">Admin</option>
+            <option value="faculty">Faculty</option>
+            <option value="student">Student</option>
+          </select>
+        </label>
+        <label>Email address
+          <input name="email" type="email" value="admin@attendsecure.local" required>
+        </label>
+        <label>Password
+          <input name="password" type="password" value="AttendSecure@123" required>
+        </label>
+        <div class="login-options">
+          <label><input type="checkbox"> Remember me</label>
+          <a href="#" id="forgotPasswordLink">Forgot password?</a>
+        </div>
+        <button type="submit">Sign In</button>
+      </form>
+    </section>
+  </main>
+  <div id="resetModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <strong>Reset Password</strong>
+        <button type="button" class="secondary" id="closeResetModal">Close</button>
+      </div>
+      <p class="muted">Enter your email address or phone number and we will save the reset request for admin review.</p>
+      <form id="resetForm">
+        <label>Role
+          <select name="role" required>
+            <option value="admin">Admin</option>
+            <option value="faculty">Faculty</option>
+            <option value="student">Student</option>
+          </select>
+        </label>
+        <label>Email or Phone
+          <input name="identifier" type="text" placeholder="Enter email or phone number" required>
+        </label>
+        <button type="submit">Save Reset Request</button>
+      </form>
+    </div>
+  </div>
+  <script src="/js/app.js"></script>
+  <script>
+    const loginFormEl = document.getElementById('loginForm');
+    const loginRoleEl = loginFormEl.querySelector('select[name="role"]');
+    const loginEmailEl = loginFormEl.querySelector('input[name="email"]');
+    const resetModalEl = document.getElementById('resetModal');
+    const resetFormEl = document.getElementById('resetForm');
+    const forgotPasswordLinkEl = document.getElementById('forgotPasswordLink');
+    const closeResetModalEl = document.getElementById('closeResetModal');
+    const roleDefaults = {
+      admin: 'admin@attendsecure.local',
+      faculty: 'faculty@attendsecure.local',
+      student: 'student@attendsecure.local'
+    };
+    const pendingScanToken = new URLSearchParams(window.location.search).get('scanToken');
+    if (pendingScanToken) {
+      loginRoleEl.value = 'student';
+      loginEmailEl.value = roleDefaults.student;
+      setAlert('Student QR detected. Sign in to verify location and mark attendance.', 'success');
+    }
+    loginRoleEl.addEventListener('change', () => {
+      loginEmailEl.value = roleDefaults[loginRoleEl.value];
+    });
+    loginFormEl.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        const result = await api('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify(formJson(loginFormEl))
+        });
+        if (result.token) {
+          localStorage.setItem('attendsecure.jwt', result.token);
+        }
+        const redirectPath = pendingScanToken && result.user.role === 'student'
+          ? `/scan.html?token=${encodeURIComponent(pendingScanToken)}`
+          : result.redirectTo;
+        window.location.assign(new URL(redirectPath, window.location.origin).href);
+      } catch (error) {
+        setAlert(error.message, 'error');
+      }
+    });
+    forgotPasswordLinkEl.addEventListener('click', (event) => {
+      event.preventDefault();
+      resetFormEl.role.value = loginRoleEl.value;
+      resetFormEl.identifier.value = loginEmailEl.value;
+      resetModalEl.classList.remove('hidden');
+    });
+    closeResetModalEl.addEventListener('click', () => {
+      resetModalEl.classList.add('hidden');
+    });
+    resetModalEl.addEventListener('click', (event) => {
+      if (event.target === resetModalEl) resetModalEl.classList.add('hidden');
+    });
+    resetFormEl.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        const result = await api('/api/auth/forgot-password', {
+          method: 'POST',
+          body: JSON.stringify(formJson(resetFormEl))
+        });
+        setAlert(result.message, 'success');
+        resetModalEl.classList.add('hidden');
+      } catch (error) {
+        setAlert(error.message, 'error');
+      }
+    });
+  </script>
+</body>
+</html>

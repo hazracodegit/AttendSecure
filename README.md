@@ -6,6 +6,11 @@ AttendSecure is a web-based Smart Attendance Management System for large educati
 
 AttendSecure: Scalable Smart Attendance Management System Using Dynamic QR Code, Geo-Location Verification, and Automated Absence Notification
 
+### Live Deployment
+I have deployed this AttendSecure - Attendance Management System On the Render Platfrom. You can view my website by clicking the following url.
+
+Live Demo: [https://attendsecure.onrender.com]
+
 ## Tech Stack
 
 - Frontend: HTML, CSS, JavaScript
